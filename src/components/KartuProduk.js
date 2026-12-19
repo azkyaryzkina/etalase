@@ -1,0 +1,104 @@
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { WARNA } from '@/constants/warna';
+
+export default function KartuProduk({ produk }) {
+  const kategori = produk.category.split('-').join(' ').toUpperCase();
+
+  return (
+    <View style={styles.kartu}>
+      <View style={styles.wadahGambar}>
+        <Image
+          source={{ uri: produk.thumbnail }}
+          style={styles.gambar}
+          resizeMode="contain"
+        />
+      </View>
+
+      <View style={styles.konten}>
+        <Text style={styles.kategori}>{kategori}</Text>
+        <Text style={styles.nama} numberOfLines={2}>
+          {produk.title}
+        </Text>
+
+        <View style={styles.barisBawah}>
+          <Text style={styles.harga}>${produk.price}</Text>
+          <View style={styles.rating}>
+            <Ionicons name="star" size={14} color={WARNA.bintang} />
+            <Text style={styles.teksRating}>{produk.rating.toFixed(1)}</Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  kartu: {
+    width: '48%',
+    backgroundColor: WARNA.kartu,
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  wadahGambar: {
+    height: 130,
+    backgroundColor: WARNA.latarGambar,
+    borderRadius: 8,
+    padding: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gambar: {
+    width: '100%',
+    height: '100%',
+  },
+  konten: {
+    paddingTop: 10,
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  kategori: {
+    alignSelf: 'flex-start',
+    fontSize: 10,
+    fontWeight: '600',
+    color: WARNA.utama,
+    backgroundColor: WARNA.utamaMuda,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginBottom: 6,
+  },
+  nama: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: WARNA.teks,
+    lineHeight: 19,
+    marginBottom: 8,
+  },
+  barisBawah: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  harga: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: WARNA.utama,
+  },
+  rating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  teksRating: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: WARNA.teksRedup,
+  },
+});
