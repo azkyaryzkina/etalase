@@ -1,8 +1,8 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
-export default function KartuProduk({ produk }) {
+export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
   const kategori = produk.category.split('-').join(' ').toUpperCase();
 
   return (
@@ -13,6 +13,21 @@ export default function KartuProduk({ produk }) {
           style={styles.gambar}
           resizeMode="contain"
         />
+        <Pressable
+          style={styles.tombolFavorit}
+          onPress={onTekanFavorit}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={
+            favorit ? 'Hapus dari favorit' : 'Tambahkan ke favorit'
+          }
+        >
+          <Ionicons
+            name={favorit ? 'heart' : 'heart-outline'}
+            size={18}
+            color={favorit ? WARNA.favorit : WARNA.teksRedup}
+          />
+        </Pressable>
       </View>
 
       <View style={styles.konten}>
@@ -47,12 +62,29 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   wadahGambar: {
+    position: 'relative',
     height: 130,
     backgroundColor: WARNA.latarGambar,
     borderRadius: 8,
     padding: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  tombolFavorit: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: WARNA.kartu,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
   },
   gambar: {
     width: '100%',
