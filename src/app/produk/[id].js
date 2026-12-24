@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LayarError, LayarMemuat } from '@/components/LayarStatus';
@@ -22,9 +29,12 @@ export default function HalamanDetailProduk() {
   const { id } = useLocalSearchParams();
   const idProduk = Array.isArray(id) ? id[0] : id;
 
+  const { width: lebarLayar } = useWindowDimensions();
   const [produk, setProduk] = useState(null);
   const [memuat, setMemuat] = useState(true);
   const [pesanError, setPesanError] = useState('');
+  const [indeksGambar, setIndeksGambar] = useState(0);
+  const [lebarGaleri, setLebarGaleri] = useState(Math.max(lebarLayar - 32, 240));
 
   const muatDetail = useCallback(async () => {
     if (!idProduk) {
@@ -35,6 +45,7 @@ export default function HalamanDetailProduk() {
 
     setMemuat(true);
     setPesanError('');
+    setIndeksGambar(0);
     try {
       const data = await ambilDetailProduk(idProduk);
       setProduk(data);
@@ -62,7 +73,27 @@ export default function HalamanDetailProduk() {
     );
   }
 
-  const gambarUtama = produk.thumbnail || produk.images?.[0];
+  const daftarGambar =
+    Array.isArray(produk.images) && produk.images.length > 0
+      ? produk.images
+      : produk.thumbnail
+        ? [produk.thumbnail]
+        : [];
+  const adaBanyakGambar = daftarGambar.length > 1;
+
+  const tanganiGulirGaleri = (event) => {
+    if (lebarGaleri <= 0) {
+      return;
+    }
+    const indeksBaru = Math.round(
+      event.nativeEvent.contentOffset.x / lebarGaleri
+    );
+    const indeksValid = Math.max(
+      0,
+      Math.min(indeksBaru, daftarGambar.length - 1)
+    );
+    setIndeksGambar(indeksValid);
+  };
   const kategori = produk.category
     ? produk.category.split('-').join(' ').toUpperCase()
     : 'PRODUK';
@@ -84,15 +115,62 @@ export default function HalamanDetailProduk() {
       contentContainerStyle={styles.konten}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.wadahGambar}>
-        {gambarUtama ? (
-          <Image
-            source={{ uri: gambarUtama }}
-            style={styles.gambar}
-            resizeMode="contain"
-          />
+      <View
+        style={styles.wadahGambar}
+        onLayout={(event) => {
+          const lebar = event.nativeEvent.layout.width;
+          if (lebar > 0) {
+            setLebarGaleri(lebar);
+          }
+        }}
+      >
+        {daftarGambar.length > 0 ? (
+          <>
+            <ScrollView
+              horizontal
+              pagingEnabled
+              nestedScrollEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={tanganiGulirGaleri}
+              style={styles.galeriGulir}
+            >
+              {daftarGambar.map((uri, indeks) => (
+                <View
+                  key={`${uri}-${indeks}`}
+                  style={[styles.slideGambar, { width: lebarGaleri }]}
+                >
+                  <Image
+                    source={{ uri }}
+                    style={styles.gambar}
+                    resizeMode="contain"
+                  />
+                </View>
+              ))}
+            </ScrollView>
+
+            {adaBanyakGambar ? (
+              <View style={styles.barisIndikator}>
+                <View style={styles.daftarTitik}>
+                  {daftarGambar.map((_, indeks) => (
+                    <View
+                      key={indeks}
+                      style={[
+                        styles.titik,
+                        indeks === indeksGambar && styles.titikAktif,
+                      ]}
+                    />
+                  ))}
+                </View>
+                <Text style={styles.teksPosisi}>
+                  {indeksGambar + 1} / {daftarGambar.length}
+                </Text>
+              </View>
+            ) : null}
+          </>
         ) : (
-          <Ionicons name="image-outline" size={56} color={WARNA.teksRedup} />
+          <View style={styles.gambarKosong}>
+            <Ionicons name="image-outline" size={56} color={WARNA.teksRedup} />
+          </View>
         )}
       </View>
 
@@ -162,18 +240,56 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   wadahGambar: {
-    height: 260,
     backgroundColor: WARNA.kartu,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+    overflow: 'hidden',
+  },
+  galeriGulir: {
+    height: 260,
+  },
+  slideGambar: {
+    height: 260,
     padding: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: WARNA.garis,
+  },
+  gambarKosong: {
+    height: 260,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   gambar: {
     width: '100%',
     height: '100%',
+  },
+  barisIndikator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  daftarTitik: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  titik: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: WARNA.garis,
+  },
+  titikAktif: {
+    width: 18,
+    backgroundColor: WARNA.utama,
+  },
+  teksPosisi: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: WARNA.teksRedup,
   },
   kartuUtama: {
     backgroundColor: WARNA.kartu,

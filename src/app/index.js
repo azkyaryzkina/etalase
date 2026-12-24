@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Alert,
   FlatList,
   Pressable,
   ScrollView,
@@ -30,6 +31,7 @@ export default function Beranda() {
   const router = useRouter();
   const [daftarProduk, setDaftarProduk] = useState([]);
   const [memuat, setMemuat] = useState(true);
+  const [menyegarkan, setMenyegarkan] = useState(false);
   const [pesanError, setPesanError] = useState('');
   const [favorit, setFavorit] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
@@ -46,6 +48,22 @@ export default function Beranda() {
       setPesanError(error?.message || 'Gagal memuat daftar produk.');
     } finally {
       setMemuat(false);
+    }
+  }, []);
+
+  const segarkan = useCallback(async () => {
+    setMenyegarkan(true);
+    try {
+      const hasil = await ambilDaftarProduk();
+      setDaftarProduk(hasil);
+    } catch (error) {
+      Alert.alert(
+        'Gagal menyegarkan',
+        error?.message ||
+          'Tidak dapat memuat ulang data. Menampilkan data sebelumnya.'
+      );
+    } finally {
+      setMenyegarkan(false);
     }
   }, []);
 
@@ -207,6 +225,8 @@ export default function Beranda() {
         contentContainerStyle={styles.kontenDaftar}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        refreshing={menyegarkan}
+        onRefresh={segarkan}
         ListHeaderComponent={
           kataKunciBersih === '' ? (
             <BannerPromo
