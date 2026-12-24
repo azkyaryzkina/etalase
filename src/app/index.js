@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,9 +14,26 @@ import KartuProduk from '@/components/KartuProduk';
 import { WARNA } from '@/constants/warna';
 import { DAFTAR_PRODUK } from '@/data/produk';
 
+const DAFTAR_KATEGORI = [
+  'semua',
+  ...new Set(DAFTAR_PRODUK.map((produk) => produk.category)),
+];
+
+const formatLabelKategori = (kategori) => {
+  if (kategori === 'semua') {
+    return 'Semua';
+  }
+  return kategori
+    .split('-')
+    .map((kata) => kata.charAt(0).toUpperCase() + kata.slice(1))
+    .join(' ');
+};
+
 export default function Beranda() {
   const [favorit, setFavorit] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
+  const [kategoriDipilih, setKategoriDipilih] = useState('semua');
+  const [urutTermurah, setUrutTermurah] = useState(false);
 
   const ubahFavorit = (idProduk) => {
     setFavorit((prev) =>
@@ -26,9 +44,19 @@ export default function Beranda() {
   };
 
   const kataKunciBersih = kataKunci.trim().toLowerCase();
-  const produkTersaring = DAFTAR_PRODUK.filter((produk) =>
-    produk.title.toLowerCase().includes(kataKunciBersih)
-  );
+  const produkTersaring = DAFTAR_PRODUK.filter((produk) => {
+    const cocokKategori =
+      kategoriDipilih === 'semua' || produk.category === kategoriDipilih;
+    const cocokKataKunci = produk.title
+      .toLowerCase()
+      .includes(kataKunciBersih);
+    return cocokKategori && cocokKataKunci;
+  });
+
+  // Salin array sebelum sorting agar urutan asli DAFTAR_PRODUK tidak bermutasi.
+  const produkDitampilkan = urutTermurah
+    ? [...produkTersaring].sort((a, b) => a.price - b.price)
+    : produkTersaring;
 
   const renderProduk = ({ item }) => (
     <KartuProduk
@@ -82,13 +110,64 @@ export default function Beranda() {
           )}
         </View>
 
-        <Text style={styles.jumlahHasil}>
-          {produkTersaring.length} produk ditemukan
-        </Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.daftarKategori}
+          style={styles.gulirKategori}
+        >
+          {DAFTAR_KATEGORI.map((kategori) => {
+            const aktif = kategoriDipilih === kategori;
+            return (
+              <Pressable
+                key={kategori}
+                onPress={() => setKategoriDipilih(kategori)}
+                style={[styles.chipKategori, aktif && styles.chipKategoriAktif]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: aktif }}
+              >
+                <Text
+                  style={[
+                    styles.teksKategori,
+                    aktif && styles.teksKategoriAktif,
+                  ]}
+                >
+                  {formatLabelKategori(kategori)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <View style={styles.barisInfo}>
+          <Text style={styles.jumlahHasil}>
+            {produkDitampilkan.length} produk ditemukan
+          </Text>
+
+          <Pressable
+            onPress={() => setUrutTermurah((prev) => !prev)}
+            style={[styles.tombolUrut, urutTermurah && styles.tombolUrutAktif]}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityState={{ selected: urutTermurah }}
+            accessibilityLabel="Urutkan berdasarkan harga termurah"
+          >
+            <Ionicons
+              name="swap-vertical"
+              size={14}
+              color={urutTermurah ? '#FFFFFF' : WARNA.teksRedup}
+            />
+            <Text
+              style={[styles.teksUrut, urutTermurah && styles.teksUrutAktif]}
+            >
+              Termurah
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       <FlatList
-        data={produkTersaring}
+        data={produkDitampilkan}
         renderItem={renderProduk}
         keyExtractor={(item) => String(item.id)}
         numColumns={2}
@@ -152,10 +231,67 @@ const styles = StyleSheet.create({
     color: WARNA.teks,
     paddingVertical: 0,
   },
+  gulirKategori: {
+    marginBottom: 10,
+  },
+  daftarKategori: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  chipKategori: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: WARNA.kartu,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+  },
+  chipKategoriAktif: {
+    backgroundColor: WARNA.utama,
+    borderColor: WARNA.utama,
+  },
+  teksKategori: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: WARNA.teksRedup,
+  },
+  teksKategoriAktif: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  barisInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   jumlahHasil: {
     fontSize: 13,
     color: WARNA.teksRedup,
     fontWeight: '500',
+  },
+  tombolUrut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: WARNA.kartu,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+  },
+  tombolUrutAktif: {
+    backgroundColor: WARNA.utama,
+    borderColor: WARNA.utama,
+  },
+  teksUrut: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: WARNA.teksRedup,
+  },
+  teksUrutAktif: {
+    color: '#FFFFFF',
   },
   kontenDaftar: {
     paddingHorizontal: 16,
