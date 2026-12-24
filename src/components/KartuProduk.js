@@ -2,11 +2,21 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
-export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
+export default function KartuProduk({
+  produk,
+  favorit,
+  onTekanFavorit,
+  onTekan,
+}) {
   const kategori = produk.category.split('-').join(' ').toUpperCase();
 
   return (
-    <View style={styles.kartu}>
+    <Pressable
+      style={styles.kartu}
+      onPress={onTekan}
+      accessibilityRole="button"
+      accessibilityLabel={`Lihat detail ${produk.title}`}
+    >
       <View style={styles.wadahGambar}>
         <Image
           source={{ uri: produk.thumbnail }}
@@ -15,7 +25,10 @@ export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
         />
         <Pressable
           style={styles.tombolFavorit}
-          onPress={onTekanFavorit}
+          onPress={(e) => {
+            e?.stopPropagation?.();
+            onTekanFavorit?.();
+          }}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={
@@ -44,7 +57,7 @@ export default function KartuProduk({ produk, favorit, onTekanFavorit }) {
           </View>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

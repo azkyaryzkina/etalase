@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -8,16 +8,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import BannerPromo from '@/components/BannerPromo';
 import KartuProduk from '@/components/KartuProduk';
+import { LayarError, LayarMemuat } from '@/components/LayarStatus';
 import { WARNA } from '@/constants/warna';
-import { DAFTAR_PRODUK } from '@/data/produk';
-
-const DAFTAR_KATEGORI = [
-  'semua',
-  ...new Set(DAFTAR_PRODUK.map((produk) => produk.category)),
-];
+import { ambilDaftarProduk } from '@/lib/api';
 
 const formatLabelKategori = (kategori) => {
   if (kategori === 'semua') {
@@ -30,10 +27,39 @@ const formatLabelKategori = (kategori) => {
 };
 
 export default function Beranda() {
+  const router = useRouter();
+  const [daftarProduk, setDaftarProduk] = useState([]);
+  const [memuat, setMemuat] = useState(true);
+  const [pesanError, setPesanError] = useState('');
   const [favorit, setFavorit] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
   const [kategoriDipilih, setKategoriDipilih] = useState('semua');
   const [urutTermurah, setUrutTermurah] = useState(false);
+
+  const muatProduk = useCallback(async () => {
+    setMemuat(true);
+    setPesanError('');
+    try {
+      const hasil = await ambilDaftarProduk();
+      setDaftarProduk(hasil);
+    } catch (error) {
+      setPesanError(error?.message || 'Gagal memuat daftar produk.');
+    } finally {
+      setMemuat(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    muatProduk();
+  }, [muatProduk]);
+
+  if (memuat) {
+    return <LayarMemuat pesan="Memuat daftar produk..." />;
+  }
+
+  if (pesanError) {
+    return <LayarError pesan={pesanError} onCobaLagi={muatProduk} />;
+  }
 
   const ubahFavorit = (idProduk) => {
     setFavorit((prev) =>
@@ -43,8 +69,13 @@ export default function Beranda() {
     );
   };
 
+  const daftarKategori = [
+    'semua',
+    ...new Set(daftarProduk.map((produk) => produk.category)),
+  ];
+
   const kataKunciBersih = kataKunci.trim().toLowerCase();
-  const produkTersaring = DAFTAR_PRODUK.filter((produk) => {
+  const produkTersaring = daftarProduk.filter((produk) => {
     const cocokKategori =
       kategoriDipilih === 'semua' || produk.category === kategoriDipilih;
     const cocokKataKunci = produk.title
@@ -53,7 +84,7 @@ export default function Beranda() {
     return cocokKategori && cocokKataKunci;
   });
 
-  // Salin array sebelum sorting agar urutan asli DAFTAR_PRODUK tidak bermutasi.
+  // Salin array sebelum sorting agar urutan asli daftarProduk tidak bermutasi.
   const produkDitampilkan = urutTermurah
     ? [...produkTersaring].sort((a, b) => a.price - b.price)
     : produkTersaring;
@@ -63,6 +94,7 @@ export default function Beranda() {
       produk={item}
       favorit={favorit.includes(item.id)}
       onTekanFavorit={() => ubahFavorit(item.id)}
+      onTekan={() => router.push(`/produk/${item.id}`)}
     />
   );
 
@@ -116,7 +148,7 @@ export default function Beranda() {
           contentContainerStyle={styles.daftarKategori}
           style={styles.gulirKategori}
         >
-          {DAFTAR_KATEGORI.map((kategori) => {
+          {daftarKategori.map((kategori) => {
             const aktif = kategoriDipilih === kategori;
             return (
               <Pressable
