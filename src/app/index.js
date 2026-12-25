@@ -14,8 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import BannerPromo from '@/components/BannerPromo';
 import KartuProduk from '@/components/KartuProduk';
 import { LayarError, LayarMemuat } from '@/components/LayarStatus';
+import TombolFilter from '@/components/TombolFilter';
 import { WARNA } from '@/constants/warna';
 import { ambilDaftarProduk } from '@/lib/api';
+import { muatFavorit, simpanFavorit } from '@/lib/favorit';
+import { muatKataKunci, simpanKataKunci } from '@/lib/pencarian';
 
 const formatLabelKategori = (kategori) => {
   if (kategori === 'semua') {
@@ -34,8 +37,11 @@ export default function Beranda() {
   const [menyegarkan, setMenyegarkan] = useState(false);
   const [pesanError, setPesanError] = useState('');
   const [favorit, setFavorit] = useState([]);
+  const [favoritDimuat, setFavoritDimuat] = useState(false);
   const [kataKunci, setKataKunci] = useState('');
+  const [kataKunciDimuat, setKataKunciDimuat] = useState(false);
   const [kategoriDipilih, setKategoriDipilih] = useState('semua');
+  const [hanyaFavorit, setHanyaFavorit] = useState(false);
   const [urutTermurah, setUrutTermurah] = useState(false);
 
   const muatProduk = useCallback(async () => {
@@ -71,6 +77,46 @@ export default function Beranda() {
     muatProduk();
   }, [muatProduk]);
 
+  useEffect(() => {
+    let aktif = true;
+    muatFavorit().then((hasil) => {
+      if (aktif) {
+        setFavorit(hasil);
+        setFavoritDimuat(true);
+      }
+    });
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!favoritDimuat) {
+      return;
+    }
+    simpanFavorit(favorit);
+  }, [favorit, favoritDimuat]);
+
+  useEffect(() => {
+    let aktif = true;
+    muatKataKunci().then((hasil) => {
+      if (aktif) {
+        setKataKunci(hasil);
+        setKataKunciDimuat(true);
+      }
+    });
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!kataKunciDimuat) {
+      return;
+    }
+    simpanKataKunci(kataKunci);
+  }, [kataKunci, kataKunciDimuat]);
+
   if (memuat) {
     return <LayarMemuat pesan="Memuat daftar produk..." />;
   }
@@ -94,12 +140,13 @@ export default function Beranda() {
 
   const kataKunciBersih = kataKunci.trim().toLowerCase();
   const produkTersaring = daftarProduk.filter((produk) => {
+    const cocokFavorit = !hanyaFavorit || favorit.includes(produk.id);
     const cocokKategori =
       kategoriDipilih === 'semua' || produk.category === kategoriDipilih;
     const cocokKataKunci = produk.title
       .toLowerCase()
       .includes(kataKunciBersih);
-    return cocokKategori && cocokKataKunci;
+    return cocokFavorit && cocokKategori && cocokKataKunci;
   });
 
   // Salin array sebelum sorting agar urutan asli daftarProduk tidak bermutasi.
@@ -116,12 +163,22 @@ export default function Beranda() {
     />
   );
 
+  const favoritKosong = hanyaFavorit && favorit.length === 0;
+
   const renderKosong = () => (
     <View style={styles.wadahKosong}>
-      <Ionicons name="search-outline" size={44} color={WARNA.teksRedup} />
-      <Text style={styles.judulKosong}>Produk tidak ditemukan</Text>
+      <Ionicons
+        name={favoritKosong ? 'heart-outline' : 'search-outline'}
+        size={44}
+        color={WARNA.teksRedup}
+      />
+      <Text style={styles.judulKosong}>
+        {favoritKosong ? 'Belum ada favorit' : 'Produk tidak ditemukan'}
+      </Text>
       <Text style={styles.keteranganKosong}>
-        Coba kata kunci lain, misalnya &quot;watch&quot; atau &quot;apple&quot;.
+        {favoritKosong
+          ? 'Ketuk ikon hati pada kartu produk untuk menyimpannya di sini.'
+          : 'Coba kata kunci atau filter lain.'}
       </Text>
     </View>
   );
@@ -158,6 +215,21 @@ export default function Beranda() {
               />
             </Pressable>
           )}
+        </View>
+
+        <View style={styles.barisFilter}>
+          <TombolFilter
+            label="Semua"
+            ikon="grid-outline"
+            aktif={!hanyaFavorit}
+            onTekan={() => setHanyaFavorit(false)}
+          />
+          <TombolFilter
+            label={`Favorit (${favorit.length})`}
+            ikon="heart"
+            aktif={hanyaFavorit}
+            onTekan={() => setHanyaFavorit(true)}
+          />
         </View>
 
         <ScrollView
@@ -282,6 +354,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: WARNA.teks,
     paddingVertical: 0,
+  },
+  barisFilter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
   },
   gulirKategori: {
     marginBottom: 10,
